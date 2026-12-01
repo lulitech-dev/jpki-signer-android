@@ -33,14 +33,13 @@
     <string name="sign_title">Sign</string>
     <string name="sign_reason">Reason (optional)</string>
     <string name="sign_location">Location (optional)</string>
-    <string name="sign_pin">Signature PIN (6-16 letters and digits)</string>
-    <string name="sign_pin_uppercase">Letters must be uppercase</string>
+    <string name="sign_pin">Signature PIN</string>
+    <string name="sign_pin_hint">%1$d-%2$d uppercase letters and digits</string>
 
     <!-- PIN format problems. Resolved here, not in :jpki, which has no locale. -->
     <string name="pin_error_length_exact">The PIN must be exactly %1$d characters</string>
-    <string name="pin_error_length_range">The PIN must be %1$d to %2$d characters</string>
     <string name="pin_error_digits">The PIN must be digits only</string>
-    <string name="pin_error_uppercase">The PIN must be digits and uppercase letters only</string>
+    <string name="pin_error_signature_format">The PIN must be %1$d to %2$d uppercase letters and digits</string>
 
     <!-- Card problems. Likewise translated here rather than in :jpki. -->
     <string name="card_error_pin_blocked">The PIN is blocked. It must be reset at a municipal office.</string>
@@ -49,15 +48,15 @@
         <item quantity="other">Wrong PIN. %1$d attempts remaining.</item>
     </plurals>
     <string name="card_error_wrong_pin_unknown">Wrong PIN.</string>
-    <string name="card_error_verify_unknown">Contact with the card was lost while checking the PIN. Whether the attempt was counted is unknown — hold the card again to read the remaining attempts.</string>
-    <string name="card_error_not_jpki_card">This is not a My Number Card, or its certificate application could not be opened. Check the card and try again.</string>
-    <string name="card_error_lost_contact">Contact with the card was lost. Hold it still against the phone and try again.</string>
+    <string name="card_error_verify_unknown">Contact with the card was lost while checking the PIN. Whether the attempt was counted is unknown. Press Close, then try again; the remaining attempts are checked first.</string>
+    <string name="card_error_not_jpki_card">This is not a My Number Card, or its certificate application could not be opened. Check the card, press Close, then try again.</string>
+    <string name="card_error_lost_contact">Contact with the card was lost. Press Close, then try again, holding the card still against the phone.</string>
     <!--
          %1$s is one of the card_step_* names below: the step the card refused, as
          a translated phrase. It used to be the developer-facing English name of
          the APDU, formatted straight into the sentence in every language.
     -->
-    <string name="card_error_command_failed">The card refused this step: %1$s. Hold the card again and try once more.</string>
+    <string name="card_error_command_failed">The card refused this step: %1$s. Press Close, then try again.</string>
     <string name="card_error_unreadable">The card returned something unexpected while %1$s.</string>
     <string name="card_step_select_pin_ef">preparing to check the PIN</string>
     <string name="card_step_select_key_ef">selecting the signing key</string>
@@ -66,7 +65,7 @@
     <string name="card_step_verify_pin">checking the PIN</string>
     <string name="card_step_read_certificate">reading the certificate</string>
     <string name="card_step_compute_signature">creating the signature</string>
-    <string name="card_error_malformed_response">The card\'s reply could not be read. Hold it still against the phone and try again.</string>
+    <string name="card_error_malformed_response">The card\'s reply could not be read. Press Close, then try again, holding the card still against the phone.</string>
     <string name="sign_error_document_missing">This document no longer exists.</string>
     <plurals name="sign_error_too_few_attempts">
         <item quantity="one">Only %1$d attempt is left on this card. Signing was stopped so a mistyped PIN cannot use it up — after that the PIN can only be reset at a municipal office.</item>
@@ -78,7 +77,11 @@
         <item quantity="one">Only %1$d attempt left. After %2$d wrong entries the PIN must be reset at a municipal office.</item>
         <item quantity="other">Only %1$d attempts left. After %2$d wrong entries the PIN must be reset at a municipal office.</item>
     </plurals>
-    <string name="sign_start">Hold the card</string>
+    <string name="sign_start">Next</string>
+    <string name="sign_card_too_early">The card was detected too early. Press Next, then lift the card and hold it to the phone again.</string>
+    <string name="sign_hold_card_retry">If nothing happens, lift the card and hold it to the phone again.</string>
+    <string name="sign_pin_show">Show PIN</string>
+    <string name="sign_pin_hide">Hide PIN</string>
     <string name="sign_hold_card">Hold your My Number Card against the back of the phone and keep it still.</string>
     <string name="sign_in_progress">Signing…</string>
     <string name="sign_success">Signed successfully.</string>

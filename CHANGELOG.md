@@ -3,6 +3,34 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A toggle on the PIN field to show or hide the PIN, so it can be checked
+  before it costs an attempt.
+- A notice when the card is touched while the signing form is open, before
+  Next is pressed, and a hint on the waiting screen to lift the card and touch
+  it again if nothing happens.
+
+### Changed
+
+- The button that arms a signing run is now labelled 次へ / Next rather than
+  カードをかざす / Hold the card, which invited touching the card too early.
+- The PIN field's label is just 署名用パスワード / Signature PIN, with the
+  format below it, so the empty field no longer wraps to twice the height.
+  Every malformed PIN now gets the same message, stating the whole format.
+- Card errors now say to press 閉じる / Close before trying again. Touching
+  the card again on the error screen does nothing, which the old wording did
+  not make clear.
+
+### Fixed
+
+- Signing a PDF shared in from the system share sheet waited for the card
+  forever. Play services' Tap to Share turned reader mode off just after the
+  app had resumed, so the card went to the system instead. Reader mode is now
+  claimed again when Next is pressed.
+
 ## [1.0.0] — 2026-09-25
 
 First release. Requires Android 8.0 (API 26) and a device with NFC.

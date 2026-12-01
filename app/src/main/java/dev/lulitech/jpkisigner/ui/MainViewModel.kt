@@ -106,6 +106,16 @@ data class SigningUi(
      * is not spent on a PIN still sitting in a field from last time.
      */
     val acceptLastAttempt: Boolean = false,
+    /**
+     * A card arrived while the form was still open, before anything was armed.
+     *
+     * Reader mode is on while the app is in the foreground, so that tap was
+     * delivered to us and ignored. Android reports a card once per contact, so a card left
+     * where it is will not be reported again when the run is armed: the sheet
+     * would wait for it forever. This is what tells the user to press Next, then
+     * lift the card and touch it again.
+     */
+    val cardTooEarly: Boolean = false,
 )
 
 /**
@@ -431,7 +441,7 @@ class MainViewModel(
         }
         val documentId = current.documentId
         val acceptLastAttempt = current.acceptLastAttempt
-        _signing.value = current.copy(state = SigningState.WaitingForCard)
+        _signing.value = current.copy(state = SigningState.WaitingForCard, cardTooEarly = false)
         // Swap, so that anything already armed has its PIN wiped rather than
         // being quietly overwritten.
         pendingRun.getAndSet(
@@ -464,7 +474,19 @@ class MainViewModel(
      * action, two VERIFYs, two attempts off the counter.
      */
     fun onCard(session: JpkiSession) {
-        pendingRun.getAndSet(null)?.dispatch?.invoke(session)
+        val run = pendingRun.getAndSet(null)
+        if (run != null) {
+            run.dispatch(session)
+            return
+        }
+        // Nothing armed, so nothing is sent to the card. If the form is open, the
+        // user has touched the card before pressing Next; say so, because the
+        // card will not be reported again until it leaves the field. Only on the
+        // form: a tap that races an arming finds WaitingForCard and changes
+        // nothing.
+        _signing.update { current ->
+            if (current?.state == SigningState.Form) current.copy(cardTooEarly = true) else current
+        }
     }
 
     /**

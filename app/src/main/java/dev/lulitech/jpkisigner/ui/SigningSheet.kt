@@ -6,18 +6,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.lulitech.jpkisigner.R
@@ -64,6 +72,8 @@ data class SigningForm(
  * @param nfcProblem why this device cannot read a card right now, or null when it
  *   can. Reader mode is silent about being switched off, so without this the flow
  *   would go on to ask for a card that can never arrive.
+ * @param cardTooEarly a card was touched before Next was pressed; see
+ *   `SigningUi.cardTooEarly`.
  */
 @Composable
 fun SigningSheet(
@@ -72,6 +82,7 @@ fun SigningSheet(
     pinError: String?,
     nfcProblem: String?,
     acceptLastAttempt: Boolean,
+    cardTooEarly: Boolean,
     onFormChange: (SigningForm) -> Unit,
     onStart: () -> Unit,
     onUseLastAttempt: () -> Unit,
@@ -85,6 +96,12 @@ fun SigningSheet(
 
         when (state) {
             SigningState.Form -> {
+                // Hidden by default, and forgotten whenever the form is left --
+                // by Next, or by closing the sheet -- since it is remembered only
+                // inside this branch. Showing it is the user's call, to check a
+                // PIN before it costs an attempt; FLAG_SECURE on the window still
+                // keeps it out of screenshots and the recents thumbnail.
+                var pinVisible by remember { mutableStateOf(false) }
                 OutlinedTextField(
                     value = form.reason,
                     onValueChange = { onFormChange(form.copy(reason = it)) },
@@ -109,7 +126,19 @@ fun SigningSheet(
                     singleLine = true,
                     isError = pinError != null,
                     supportingText = {
-                        Text(pinError ?: stringResource(R.string.sign_pin_uppercase))
+                        // The format lives here, not in the label. A label
+                        // long enough to wrap made the empty field twice the
+                        // height of the others, and it jumped back to one line
+                        // on the first keystroke, when the label floats up.
+                        // The lengths come from the key, not the sentence, for
+                        // the same reason as the attempts warning below.
+                        Text(
+                            pinError ?: stringResource(
+                                R.string.sign_pin_hint,
+                                JpkiKey.DIGITAL_SIGNATURE.pinMinLength,
+                                JpkiKey.DIGITAL_SIGNATURE.pinMaxLength,
+                            ),
+                        )
                     },
                     // Masking is only visual. Without KeyboardType.Password the IME
                     // still treats this as ordinary text: it offers suggestions,
@@ -120,7 +149,29 @@ fun SigningSheet(
                     // A password keyboard may ignore the capitalisation hint, so
                     // uppercasing in onValueChange above is what actually
                     // guarantees the card receives uppercase.
-                    visualTransformation = PasswordVisualTransformation(),
+                    //
+                    // Still the password keyboard when the PIN is shown: only
+                    // the masking changes, never what the IME is allowed to keep.
+                    visualTransformation = if (pinVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { pinVisible = !pinVisible }) {
+                            // The icon shows what a press will do, as Material's
+                            // password fields do: an open eye while it is hidden.
+                            val (icon, label) = if (pinVisible) {
+                                R.drawable.ic_visibility_off to R.string.sign_pin_hide
+                            } else {
+                                R.drawable.ic_visibility to R.string.sign_pin_show
+                            }
+                            Icon(
+                                painterResource(icon),
+                                contentDescription = stringResource(label),
+                            )
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
                         autoCorrectEnabled = false,
@@ -132,6 +183,13 @@ fun SigningSheet(
                 if (nfcProblem != null) {
                     Text(
                         nfcProblem,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (cardTooEarly) {
+                    Text(
+                        stringResource(R.string.sign_card_too_early),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -156,6 +214,14 @@ fun SigningSheet(
             SigningState.WaitingForCard -> {
                 Text(stringResource(R.string.sign_hold_card))
                 CircularProgressIndicator()
+                // A card already lying on the phone when Next was pressed is not
+                // reported again until it leaves the field. The form catches that
+                // case when the touch happened on it; this covers a card put down
+                // before the sheet was even opened.
+                Text(
+                    stringResource(R.string.sign_hold_card_retry),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             SigningState.Working -> {

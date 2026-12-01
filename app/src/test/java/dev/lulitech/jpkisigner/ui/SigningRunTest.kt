@@ -205,6 +205,40 @@ class SigningRunTest {
         }
     }
 
+    /**
+     * A card touched before Next is ignored, and Android will not report it
+     * again while it stays put -- so the form has to say so, or the run armed
+     * next waits for a card that never comes.
+     */
+    @Test
+    fun `a card touched on the form is reported and sends nothing`() {
+        viewModel.openSigningSheet(documentId)
+
+        viewModel.onCard(JpkiSession(ExplodingCard))
+
+        assertEquals(SigningState.Form, viewModel.signing.value?.state)
+        assertTrue(viewModel.signing.value!!.cardTooEarly)
+    }
+
+    @Test
+    fun `pressing Next clears the early-touch notice`() {
+        viewModel.openSigningSheet(documentId)
+        viewModel.onCard(JpkiSession(ExplodingCard))
+
+        viewModel.startSigning(pin(), SignParams())
+
+        assertEquals(SigningState.WaitingForCard, viewModel.signing.value?.state)
+        assertFalse(viewModel.signing.value!!.cardTooEarly)
+    }
+
+    /** Only the form is told; with no sheet there is no one to tell. */
+    @Test
+    fun `a card touched with no sheet open changes nothing`() {
+        viewModel.onCard(JpkiSession(ExplodingCard))
+
+        assertNull(viewModel.signing.value)
+    }
+
     /** Answers every command with "file not found", so the run cannot succeed. */
     private object RefusingCard : ApduTransceiver {
         override fun transceive(command: ByteArray): ByteArray =
@@ -214,6 +248,6 @@ class SigningRunTest {
     /** For taps that must never happen: any APDU at all is the failure. */
     private object ExplodingCard : ApduTransceiver {
         override fun transceive(command: ByteArray): ByteArray =
-            throw AssertionError("a cancelled run must send no APDU")
+            throw AssertionError("an unarmed tap must send no APDU")
     }
 }

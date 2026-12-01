@@ -385,6 +385,7 @@ class MainActivity : AppCompatActivity() {
                     pinError = pinErrorFor(form.pin),
                     nfcProblem = nfcProblem,
                     acceptLastAttempt = sheet.acceptLastAttempt,
+                    cardTooEarly = sheet.cardTooEarly,
                     onFormChange = { form = it },
                     onStart = {
                         // Snapshot the form on the main thread; the run must never
@@ -405,6 +406,22 @@ class MainActivity : AppCompatActivity() {
                         // The ViewModel owns the run and wipes the array when it
                         // ends, however it ends.
                         viewModel.startSigning(pin, params)
+                        // Claim reader mode again, now that a card is wanted.
+                        // Turning it on in onResume is not enough: the platform
+                        // keeps one reader mode for the whole device and does not
+                        // check who turns it off. Sharing in from the system share
+                        // sheet showed this -- Play services' Tap to Share turns
+                        // its own reader mode off just after this activity has
+                        // resumed, which turned ours off with it, and every card
+                        // then went to the system dispatcher instead of here.
+                        // Only ever turned on, never off and on, so there is no
+                        // gap in which a card on the phone goes anywhere else.
+                        // After startSigning, not before: claiming it back can
+                        // make the platform find a card already lying on the
+                        // phone at once, and that card must find a run armed.
+                        if (reader.isEnabled) {
+                            reader.start(viewModel::onCard, viewModel::onCardUnusable)
+                        }
                     },
                     // Back to the form, licensed to spend the last attempt. The
                     // PIN field is empty again on purpose -- retyping it is the

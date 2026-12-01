@@ -26,15 +26,25 @@ fun messageFor(problem: PinProblem): String = when (problem) {
         if (problem.minLength == problem.maxLength) {
             stringResource(R.string.pin_error_length_exact, problem.minLength)
         } else {
-            stringResource(
-                R.string.pin_error_length_range,
-                problem.minLength,
-                problem.maxLength,
-            )
+            signaturePinFormat(problem.minLength, problem.maxLength)
         }
     PinProblem.NotDigits -> stringResource(R.string.pin_error_digits)
-    PinProblem.NotUppercaseAlphanumeric -> stringResource(R.string.pin_error_uppercase)
+    PinProblem.NotUppercaseAlphanumeric -> signaturePinFormat(
+        JpkiKey.DIGITAL_SIGNATURE.pinMinLength,
+        JpkiKey.DIGITAL_SIGNATURE.pinMaxLength,
+    )
 }
+
+/**
+ * One sentence for every way a signature PIN can be malformed.
+ *
+ * Length is checked before the characters, so separate messages reported a
+ * symbol typed first only once five more characters followed it. Stating the
+ * whole rule each time is right whichever part was broken, and needs no ordering.
+ */
+@Composable
+private fun signaturePinFormat(minLength: Int, maxLength: Int): String =
+    stringResource(R.string.pin_error_signature_format, minLength, maxLength)
 
 @Composable
 fun messageFor(problem: CardProblem): String = when (problem) {
